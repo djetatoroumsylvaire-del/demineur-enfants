@@ -45,7 +45,7 @@ Options : `Demineur [--level 1|2|3|4] [--seed N] [--scores FICHIER] [--assets DO
   python tools/make_assets.py
   ```
   Le script réécrit aussi `src/atlas.h`, qui donne au programme C la position de chaque sprite.
-- **Texte** : polices bitmap (Roboto Bold et Fredoka One) en Latin-1 complet, donc avec les accents français. Le texte est blanc dans l'image et coloré à l'affichage.
+- **Texte** : polices bitmap (Roboto Bold et Fredoka One) en Latin-1 complet, donc avec les accents français. Le texte est blanc dans l'image et coloré à l'affichage. Chaque police est accompagnée d'une table `.tbl` (taille de case, ligne de base, largeur de chaque glyphe) ; elle peut être régénérée depuis le PNG avec `python3 tools/make_font_tables.py`.
 - **Animations** : apparition des cases découvertes, drapeau qui se plante, secousse de la grille à la défaite, confettis à la victoire.
 - **Sons** : générés par le programme lui-même (aucun fichier son, aucune bibliothèque de plus) : « pop » à la découverte, notes joyeuses à la victoire, note descendante à la défaite. Si l'audio est indisponible, le jeu fonctionne pareil sans son.
 - **Indice** : la logique (`board_hint`) cherche d'abord une case prouvée sûre, puis une mine certaine à drapeauter, et sinon propose une case sans mine près des zones ouvertes. Vérifiée par simulation : 300 parties aléatoires, plus de 13 000 indices suivis, aucune erreur.
