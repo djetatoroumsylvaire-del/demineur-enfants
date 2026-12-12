@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démineur en C — présentation du projet</title>
+<style>
+  :root{
+    --bg:#0a0c22; --panel:#151a3c; --ink:#eef1ff; --muted:#96a2d6;
+    --gold:#ffc85c; --blue:#6ec1ff; --green:#5ee6a8; --pink:#ff6b7a; --purple:#b592ff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI", Roboto, Arial, sans-serif;
+    overflow:hidden;
+  }
+  .deck{position:relative; width:100vw; height:100vh}
+  .slide{
+    position:absolute; inset:0; display:none;
+    padding:56px 72px 64px;
+    background:
+      radial-gradient(1100px 500px at 85% -10%, #1b2150 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, #141a44 0%, transparent 55%),
+      var(--bg);
+  }
+  .slide.active{display:flex; flex-direction:column}
+  h1{font-size:52px; line-height:1.15; margin-bottom:10px}
+  h2{font-size:38px; margin-bottom:22px; color:var(--gold)}
+  h3{font-size:21px; margin:14px 0 6px; color:var(--blue)}
+  p,li{font-size:20px; line-height:1.5}
+  ul{padding-left:26px}
+  li{margin:7px 0}
+  .sub{color:var(--muted); font-size:22px}
+  .cols{display:flex; gap:34px; flex:1; min-height:0}
+  .col{flex:1; min-width:0}
+  .card{
+    background:var(--panel); border:1px solid #2a3162; border-radius:14px;
+    padding:18px 22px; margin-top:14px;
+  }
+  .card b{color:var(--gold)}
+  code, pre{
+    font-family:Consolas, "Cascadia Code", monospace;
+  }
+  code{background:#0d1130; border:1px solid #2a3162; border-radius:6px; padding:1px 7px; font-size:17px; color:var(--green)}
+  pre{
+    background:#0d1130; border:1px solid #2a3162; border-radius:12px;
+    padding:16px 20px; font-size:16px; line-height:1.45; overflow:auto; color:#dfe6ff;
+  }
+  pre b{color:var(--pink)}
+  table{border-collapse:collapse; width:100%; font-size:18px; margin-top:8px}
+  th,td{border:1px solid #2a3162; padding:8px 12px; text-align:left}
+  th{background:#1a2050; color:var(--gold)}
+  .tag{display:inline-block; border-radius:999px; padding:3px 14px; font-size:16px; font-weight:600; margin:2px 6px 2px 0}
+  .t-gold{background:#3a2e10; color:var(--gold)} .t-blue{background:#12294a; color:var(--blue)}
+  .t-green{background:#0f3325; color:var(--green)} .t-pink{background:#3c1420; color:var(--pink)}
+  .t-purple{background:#251a44; color:var(--purple)}
+  .footer{
+    position:absolute; left:72px; right:72px; bottom:20px;
+    display:flex; justify-content:space-between; color:var(--muted); font-size:15px;
+  }
+  .bar{position:absolute; left:0; bottom:0; height:5px; background:linear-gradient(90deg,var(--gold),var(--pink)); transition:width .25s}
+  .arrow{position:absolute; right:26px; bottom:16px; color:var(--muted); font-size:15px}
+  .kbig{font-size:26px}
+  .flow{display:flex; align-items:stretch; gap:10px; margin-top:18px}
+  .flow .box{flex:1; background:var(--panel); border:2px solid #2a3162; border-radius:12px; padding:14px; text-align:center}
+  .flow .box h4{color:var(--gold); font-size:18px; margin-bottom:6px}
+  .flow .box p{font-size:15px; color:var(--muted)}
+  .flow .arr{align-self:center; color:var(--gold); font-size:26px}
+  @media print{
+    body{overflow:visible}
+    .slide{display:flex !important; position:relative; page-break-after:always; height:100vh}
+    .footer,.arrow{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1. Titre -->
+  <section class="slide">
+    <div style="margin:auto 0">
+      <p class="sub">Projet de programmation en C11</p>
+      <h1>Un Démineur moderne <span style="color:var(--gold)">pour les enfants</span></h1>
+      <p class="sub" style="margin-top:14px">SDL3 · interface graphique · animations · sons · indice · tests</p>
+      <div style="margin-top:34px">
+        <span class="tag t-gold">C11</span><span class="tag t-blue">SDL3</span>
+        <span class="tag t-green">CMake</span><span class="tag t-pink">Tests unitaires</span>
+        <span class="tag t-purple">Logique / Affichage séparés</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Le jeu -->
+  <section class="slide">
+    <h2>Le jeu en 30 secondes</h2>
+    <div class="cols">
+      <div class="col">
+        <ul>
+          <li>Découvrir toutes les cases <b>sans mine</b> d'une grille</li>
+          <li>Un chiffre = nombre de mines dans les <b>8 cases voisines</b></li>
+          <li>Clic gauche : découvrir · Clic droit : drapeau</li>
+          <li><b>Jamais de perte au premier clic</b> : les mines sont placées après</li>
+          <li>4 niveaux : <b>Petit</b> 7×7 (5 mines), Facile 9×9, Moyen 16×16, Géant 30×16</li>
+          <li>Meilleurs temps sauvegardés par niveau</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="card"><b>Spécial enfants</b><br>Grandes cases (44 px) sur les petits niveaux, bouton <b>Indice</b> (touche H) qui fait briller une case sûre, messages encourageants, confettis à la victoire.</div>
+        <div class="card"><b>Smiley</b><br>Le visage du centre change : souriant, surpris quand on clique, vainqueur ou déconfit — c'est aussi le bouton « nouvelle partie ».</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Structure -->
+  <section class="slide">
+    <h2>Le projet de bout en bout : structure</h2>
+<pre>
+demineur-enfants/
+├── CMakeLists.txt        <b>construction</b> : bibliothèque de logique + application + tests
+├── src/
+│   ├── board.c/.h        <b>la logique du jeu</b> — aucune dépendance graphique
+│   ├── scores.c/.h       meilleurs temps (petit fichier binaire)
+│   ├── font.c/.h         police bitmap : chargement, mesure, dessin
+│   ├── audio.c/.h        effets sonores <b>synthétisés</b> (aucun fichier son)
+│   ├── render.c/.h       dessin : lit le plateau, ne contient <b>aucune règle</b>
+│   ├── main.c            boucle de jeu, souris, clavier, chronomètre
+│   └── atlas.h           positions des sprites (généré)
+├── assets/               images + tables de polices (.tbl)
+├── tools/make_font_tables.py   régénère les tables de largeurs des glyphes
+└── tests/test_board.c    <b>tests unitaires</b> de la logique (ctest)
+</pre>
+    <p class="sub" style="margin-top:10px">Idée directrice : <b style="color:var(--gold)">la logique ne connaît pas l'écran</b>, l'écran ne connaît pas les règles.</p>
+  </section>
+
+  <!-- 4. Architecture -->
+  <section class="slide">
+    <h2>Architecture : trois couches étanches</h2>
+    <div class="flow">
+      <div class="box"><h4>board.c</h4><p>grille, mines, propagation, drapeaux, indice<br><b>100 % C standard</b></p></div>
+      <div class="arr">→</div>
+      <div class="box"><h4>main.c</h4><p>souris, clavier, chrono, records<br>traduit les événements en appels de logique</p></div>
+      <div class="arr">→</div>
+      <div class="box"><h4>render.c + audio.c</h4><p>sprites, animations, texte, sons<br>lit l'état, ne le modifie jamais</p></div>
+    </div>
+    <div class="cols" style="margin-top:10px">
+      <div class="col card">✅ La logique se <b>compile et se teste sans écran ni SDL</b> (même sur un serveur)</div>
+      <div class="col card">✅ On peut refaire l'interface <b>sans toucher aux règles</b></div>
+      <div class="col card">✅ Chaque bogue se situe <b>dans une seule couche</b></div>
+    </div>
+  </section>
+
+  <!-- 5. Logique -->
+  <section class="slide">
+    <h2>La logique du jeu (board.c)</h2>
+    <div class="cols">
+      <div class="col">
+        <h3>Premier clic toujours sûr</h3>
+        <p>Les mines sont placées <b>après</b> le clic, en évitant tout le carré 3×3 : la partie commence par une ouverture.</p>
+        <h3>Propagation récursive</h3>
+        <p><code>flood()</code> : une case vide (0 voisine) découvre ses voisines… qui peuvent être vides aussi. Récursivité bornée par la taille maximale de la grille.</p>
+        <h3>« Chord »</h3>
+        <p>Cliquer un chiffre dont les drapeaux complètent exactement le nombre découvre d'un coup ses autres voisines.</p>
+      </div>
+      <div class="col">
+        <h3>Hasard reproductible</h3>
+<pre>static uint32_t rng_next(uint32_t *s){
+    uint32_t x = *s;
+    x ^= x &lt;&lt; 13;  x ^= x &gt;&gt; 17;  x ^= x &lt;&lt; 5;
+    return *s = x;
+}</pre>
+        <p class="sub">xorshift32 : <code>--seed N</code> rejoue exactement la même partie, sur tous les systèmes — essentiel pour les tests.</p>
+        <h3>Grille en 1 dimension</h3>
+        <p><code>cells[y * largeur + x]</code> : un tableau dynamique indexé comme une grille 2D.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Indice -->
+  <section class="slide">
+    <h2>L'indice : aider sans jouer à la place</h2>
+    <div class="cols">
+      <div class="col">
+        <p><code>board_hint()</code> cherche dans l'ordre :</p>
+        <ul>
+          <li><b style="color:var(--green)">1. Case sûre prouvée</b> — un chiffre dont toutes les mines sont drapeautées : ses autres voisines sont sûres</li>
+          <li><b style="color:var(--pink)">2. Mine certaine</b> — un chiffre dont toutes les cases cachées restantes sont forcément des mines → « pose un drapeau ici »</li>
+          <li><b style="color:var(--gold)">3. Filet de sécurité</b> — une case sans mine près des zones ouvertes</li>
+        </ul>
+        <p style="margin-top:10px">La case est <b>surlignée par un halo pulsant</b> (doré = sûre, rose = mine) pendant 6 secondes.</p>
+      </div>
+      <div class="col">
+        <div class="card"><b>Vérifié par simulation</b><br>300 parties aléatoires jouées en suivant les indices :<br><b style="color:var(--green);font-size:26px">13 245 indices</b>, zéro erreur — une case « sûre » n'a jamais été une mine.</div>
+        <div class="card"><b>Limite assumée</b><br>La règle 1 fait confiance aux drapeaux du joueur : un drapeau mal placé peut induire l'indice en erreur (comme le « chord » classique).</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Affichage -->
+  <section class="slide">
+    <h2>L'affichage (render.c)</h2>
+    <div class="cols">
+      <div class="col">
+        <ul>
+          <li><b>Un seul atlas d'images</b> (<code>atlas.png</code>) : tuiles, mines, drapeaux, smileys, panneaux — les positions sont dans <code>atlas.h</code></li>
+          <li><b>Découpe en 9 morceaux</b> (<code>SDL_RenderTexture9Grid</code>) : les panneaux s'étirent sans déformer leurs coins arrondis</li>
+          <li><b>Mise en page calculée</b> (<code>layout_for</code>) : taille de case 44 px (petits niveaux) ou 32 px, fenêtre centrée et redimensionnable</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Animations</h3>
+        <ul>
+          <li>Apparition des cases (rebond <i>ease-out-back</i>)</li>
+          <li>Drapeau qui se plante avec un petit rebond</li>
+          <li>Secousse de la grille à la défaite</li>
+          <li><b>Confettis</b> à la victoire (géométrie SDL, 150 particules)</li>
+        </ul>
+        <p class="sub" style="margin-top:8px">L'état d'animation vit <b>uniquement dans le rendu</b> : la logique du jeu n'en sait rien.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Son -->
+  <section class="slide">
+    <h2>Le son (audio.c) : tout est synthétisé</h2>
+    <div class="cols">
+      <div class="col">
+        <ul>
+          <li><b>Aucun fichier .wav, aucune bibliothèque de plus</b> : chaque effet est une suite de notes de sinus générées à la volée</li>
+          <li>Envoi dans un flux SDL3 (<code>SDL_OpenAudioDeviceStream</code>) qui convertit seul vers la carte son</li>
+          <li>Attaque et fin adoucies pour éviter les « clics » désagréables</li>
+        </ul>
+<pre>« pop »         découverte   660 → 880 Hz, 70 ms
+drapeau         520 → 980 Hz
+victoire        do mi sol do (arpège)
+défaite         420 → 160 Hz, glissando
+indice          ding-dong    784 + 988 Hz</pre>
+      </div>
+      <div class="col">
+        <div class="card"><b>Dégradation gracieuse</b><br>Pas de carte son ? <code>audio_init()</code> échoue, un message s'affiche et <b>le jeu continue sans audio</b> — le son est un plus, jamais un blocage.</div>
+        <div class="card"><b>Volume maîtrisé</b><br>Amplitude ≈ 0,2 : assez présent pour un enfant, sans saturer.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. Polices -->
+  <section class="slide">
+    <h2>Polices bitmap et tables .tbl</h2>
+    <div class="cols">
+      <div class="col">
+        <ul>
+          <li>Deux polices dessinées en <b>grille de glyphes</b> : <code>font_num.png</code> (chiffres, Roboto Bold) et <code>font_ui.png</code> (interface, Fredoka One)</li>
+          <li><b>Latin-1 complet</b> : 224 glyphes, donc les accents français (é, à, ç, Ï…)</li>
+          <li>Chaque PNG est accompagné d'une table <code>.tbl</code> : taille de case, ligne de base, et <b>largeur mesurée de chaque glyphe</b></li>
+          <li><code>tools/make_font_tables.py</code> (Python standard) régénère les tables en mesurant l'encre dans l'image</li>
+        </ul>
+      </div>
+      <div class="col">
+<pre class="kbig">38 46 16 32 224 34 2 30
+12 9 12 21 20 25 23 7 …</pre>
+        <p class="sub">cellule 38×46 · 16 colonnes · codes 32→255 · ligne de base 34 · em 30</p>
+        <div class="card"><b>Anecdote de débogage</b><br>Ces tables manquaient dans la première version livrée : le jeu refusait de démarrer. Elles ont été <b>reconstruites en analysant les PNG pixel par pixel</b> — décompression zlib, détection de grille, mesure des largeurs.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. Tests -->
+  <section class="slide">
+    <h2>Vérifier avant de jouer</h2>
+    <div class="cols">
+      <div class="col">
+        <h3>Tests unitaires (tests/test_board.c)</h3>
+        <ul>
+          <li>Création et paramètres invalides</li>
+          <li><b>Premier clic sûr</b> : 50 graines testées</li>
+          <li>Propagation, drapeaux, chord</li>
+          <li>Les 3 règles de l'indice sur des grilles fixes</li>
+          <li>Victoire, défaite, reset</li>
+        </ul>
+        <h3>Simulation à grande échelle</h3>
+        <p>300 parties aléatoires entièrement jouées via les indices, sous <b>AddressSanitizer + UBSan</b> : aucune erreur mémoire, aucune erreur d'indice.</p>
+      </div>
+      <div class="col">
+<pre>ctest --test-dir build -C Release \
+      --output-on-failure</pre>
+        <div class="card"><b>Pourquoi ça marche</b><br>Comme <code>board.c</code> ne dépend pas de SDL, les tests tournent <b>partout, sans écran</b>, en quelques millisecondes.</div>
+        <div class="card"><b>Graines reproductibles</b><br>Un bogue signalé = une graine <code>--seed N</code> = la partie exacte qui le déclenche.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. Compilation -->
+  <section class="slide">
+    <h2>Compiler et jouer</h2>
+    <div class="cols">
+      <div class="col">
+        <h3>Windows (PowerShell)</h3>
+<pre>cmake -B build . -DSDL3_DIR=C:/dev/SDL3/cmake
+cmake --build build --config Release
+.\build\Release\Demineur.exe</pre>
+        <h3>Linux / macOS</h3>
+<pre>cmake -B build -DDEMINEUR_SANITIZE=ON
+cmake --build build
+ctest --test-dir build</pre>
+      </div>
+      <div class="col">
+        <ul>
+          <li><b>Seule dépendance : SDL3</b> (le chargement PNG est intégré)</li>
+          <li>Les images sont copiées automatiquement à côté de l'exécutable</li>
+          <li>Options utiles : <code>--level 1..4</code>, <code>--seed N</code>, <code>--play "r4:4 f0:0"</code> pour rejouer des coups</li>
+          <li>Raccourcis : <b>H</b> indice · <b>R</b> nouvelle partie · <b>1-4</b> niveaux · <b>F</b> drapeau</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12. Notions de C -->
+  <section class="slide">
+    <h2>Les notions de C mises en pratique</h2>
+    <table>
+      <tr><th>Notion</th><th>Où la voir</th></tr>
+      <tr><td>Allocation dynamique, gestion d'échec (<code>malloc/calloc/free</code>)</td><td><code>board_create</code>, <code>renderer_create</code></td></tr>
+      <tr><td>Structures, énumérations, tableau 1D indexé en 2D</td><td><code>Cell</code>, <code>Board</code>, <code>cells[y*w+x]</code></td></tr>
+      <tr><td>Récursivité</td><td><code>flood()</code> : propagation des cases vides</td></tr>
+      <tr><td>Pointeurs et <code>const</code></td><td><code>const Cell *board_cell(const Board *, …)</code></td></tr>
+      <tr><td>Fichiers binaires et texte, validation des données</td><td><code>scores_load</code>, <code>font_load</code></td></tr>
+      <tr><td>Générateur pseudo-aléatoire reproductible</td><td><code>rng_next</code> (xorshift32)</td></tr>
+      <tr><td>Décodage UTF-8</td><td><code>next_codepoint</code> dans <code>font.c</code></td></tr>
+      <tr><td>Signal numérique élémentaire</td><td><code>audio.c</code> : sinus, enveloppes</td></tr>
+      <tr><td>Séparation logique / affichage, tests</td><td><code>board.c</code> sans SDL + <code>tests/</code></td></tr>
+    </table>
+  </section>
+
+  <!-- 13. Bilan -->
+  <section class="slide">
+    <h2>Bilan et suites possibles</h2>
+    <div class="cols">
+      <div class="col">
+        <h3>Ce qui est acquis</h3>
+        <ul>
+          <li>Jeu complet, fluide, <b>pensé pour les enfants</b> (niveau facile, grandes cases, indice, sons)</li>
+          <li>Code <b>testé</b> (unitaires + simulation + sanitizers)</li>
+          <li>Architecture claire : <b>logique / entrées / rendu</b></li>
+          <li>Livrable reproductible : CMake, README, outils de génération</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>Pistes d'évolution</h3>
+        <ul>
+          <li>Mode deux joueurs (chacun son chrono)</li>
+          <li>Indicateur « mines restantes » plus visuel pour les petits</li>
+          <li>Sauvegarde des parties en cours</li>
+          <li>Traduction de l'interface (les tables de polices limitent au Latin-1)</li>
+          <li>Version WebAssembly pour jouer dans le navigateur</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:26px; font-size:24px">Merci ! <span style="color:var(--gold)">Le code est sur GitHub : djetatoroumsylvaire-del/demineur-enfants</span></p>
+  </section>
+
+  <div class="footer"><span>Démineur en C — projet de fin d'apprentissage</span><span id="counter">1 / 13</span></div>
+  <div class="bar" id="bar"></div>
+</div>
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=0;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    document.getElementById('counter').textContent=(i+1)+' / '+slides.length;
+    document.getElementById('bar').style.width=(100*(i+1)/slides.length)+'%';
+  }
+  addEventListener('keydown',e=>{
+    if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)) show(i+1);
+    if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)) show(i-1);
+    if(e.key==='Home') show(0);
+    if(e.key==='End') show(slides.length-1);
+  });
+  addEventListener('click',e=>show(i+(e.clientX>innerWidth/2?1:-1)));
+  show(0);
+</script>
+</body>
+</html>

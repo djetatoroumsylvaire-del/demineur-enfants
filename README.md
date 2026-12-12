@@ -18,6 +18,11 @@ Découvrez toutes les cases sans mine. Un chiffre indique le nombre de mines dan
 
 Le niveau « Petit » et le niveau « Facile » utilisent de **grandes cases** (44 px au lieu de 32), plus lisibles pour les petits doigts. Le meilleur temps de chaque niveau est enregistré dans `demineur_scores.dat`.
 
+
+## Présentation
+
+Une diapositive de présentation du projet de bout en bout est fournie dans [docs/presentation.html](docs/presentation.html) : ouvrez-la dans un navigateur et naviguez avec les flèches du clavier.
+
 ## Compilation (Windows, PowerShell)
 
 Seul SDL3 est nécessaire (3.4 ou plus récent : le chargement PNG est intégré, aucune autre bibliothèque).
